@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Daftar Video</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+  <style>
+    *{box-sizing:border-box;-webkit-user-select:none;user-select:none}
+    html,body{margin:0;width:100%;height:100%;background:#000;color:#fff;font:16px/1.4 system-ui,sans-serif}
+    body{overflow:hidden}
+    img,video{-webkit-user-drag:none}
+    .feed{width:100%;height:100vh;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scroll-behavior:smooth;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .feed::-webkit-scrollbar{display:none}
+    .item{position:relative;width:100%;height:100vh;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;background:#000}
+    .item video{display:block;width:100%;height:100%;object-fit:contain;background:#000}
+    .caption{position:absolute;z-index:2;left:12px;right:76px;bottom:max(18px,env(safe-area-inset-bottom));padding:24px 12px 10px;text-shadow:0 1px 4px #000;opacity:0;visibility:hidden;transition:opacity .2s;pointer-events:none}
+    .item.show-info .caption{opacity:1;visibility:visible}
+    .caption h2{margin:0 0 6px;font-size:18px;overflow-wrap:anywhere}
+    .count{font-size:14px;color:#ddd}
+    .nav{position:fixed;z-index:4;right:10px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:9px;padding:8px;background:transparent}
+    .nav button{width:42px;height:42px;padding:0;border:0;border-radius:50%;background:transparent;color:#fff;font:inherit;font-size:16px;cursor:pointer;touch-action:manipulation}
+    .nav button:active{background:transparent}
+    .nav button:disabled{opacity:.3;cursor:default}
+    #status{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:24px;text-align:center;color:#fff;background:#000}
+    #status[hidden]{display:none}
+    .error{color:#ffb4ab!important}
+    .offline{position:fixed;z-index:6;left:10px;right:68px;bottom:max(10px,env(safe-area-inset-bottom));padding:8px 12px;border:1px solid #ffcc8066;border-radius:10px;background:#4a310e;color:#ffe0a3;text-align:center;font-size:13px}
+    .offline[hidden]{display:none}
+    .popup{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:18px;background:#000b}
+    .popup[hidden]{display:none}
+    .popup-box{width:min(100%,360px);max-height:80dvh;overflow:auto;padding:18px;border:1px solid #ffffff24;border-radius:16px;background:#1b1b1b;box-shadow:0 12px 40px #0009}
+    .popup-box h2{margin:0 0 12px;font-size:18px}
+    .popup-box button{width:100%;margin:5px 0;padding:12px;border:0;border-radius:9px;background:#383838;color:#fff;font:inherit;text-align:left;cursor:pointer}
+    .popup-box button:active{background:#555}
+    .popup-box .close{margin-top:12px;background:#604343;text-align:center}
+    .dead-list{max-height:45dvh;overflow:auto;padding:0;list-style:none}
+    .dead-list li{padding:10px 0;border-bottom:1px solid #ffffff20;overflow-wrap:anywhere;font-size:13px}
+    .dead-list li button{margin-top:6px;padding:9px;text-align:center}
+    @media(min-width:600px){
+      .nav{right:16px;gap:11px;padding:10px}
+      .nav button{width:46px;height:46px}
+      .caption{left:20px;right:82px;bottom:28px}
+      .offline{left:20px;right:82px;bottom:18px}
+    }
+  </style>
+</head>
+<body>
+  <p id="status">Memuat video...</p>
+  <main id="feed" class="feed"></main>
+
+  <nav class="nav" aria-label="Kontrol video">
+    <button id="upButton" type="button" aria-label="Video sebelumnya" title="Sebelumnya">↑</button>
+    <button id="playButton" type="button" aria-label="Putar atau jeda" title="Putar/Jeda">▶</button>
+    <button id="downButton" type="button" aria-label="Video berikutnya" title="Berikutnya">↓</button>
+    <button id="sourceButton" type="button" aria-label="Pilih sumber JSON" title="Pilih sumber">☰</button>
+    <button id="deadButton" type="button" aria-label="Lihat link mati" title="Link mati">⚠</button>
+  </nav>
+
+  <div id="offlineNotice" class="offline" role="status" aria-live="polite" hidden>
+    Sedang offline. Video mungkin tidak dapat dimuat.
+  </div>
+
+  <div id="sourcePopup" class="popup" hidden>
+    <section class="popup-box" role="dialog" aria-modal="true" aria-labelledby="sourceTitle">
+      <h2 id="sourceTitle">Pilih sumber video</h2>
+      <button type="button" data-source="0">satu.json</button>
+      <button type="button" data-source="1">dua.json</button>
+      <button type="button" data-source="2">tiga.json</button>
+      <button class="close" type="button" data-close>Batal</button>
+    </section>
+  </div>
+
+  <div id="deadPopup" class="popup" hidden>
+    <section class="popup-box" role="dialog" aria-modal="true" aria-labelledby="deadTitle">
+      <h2 id="deadTitle">Kumpulan link mati</h2>
+      <p id="deadEmpty">Belum ada link yang ditandai.</p>
+      <ul id="deadList" class="dead-list"></ul>
+      <button id="clearDead" type="button">Hapus semua catatan</button>
+      <button class="close" type="button" data-close>Tutup</button>
+    </section>
+  </div>
+
+  <script>
+    const JSON_SOURCES = [
+      "https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/satu.json",
+      "https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/dua.json",
+      "https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/tiga.json"
+    ];
+
+    const DEAD_KEY = "daftar-video-link-mati";
+    let sourceIndex = 0;
+    let currentJsonUrl = JSON_SOURCES[sourceIndex];
+    let items = [];
+    let activeIndex = -1;
+    let hls = null;
+    let observer = null;
+
+    const feed = document.getElementById("feed");
+    const status = document.getElementById("status");
+    const upButton = document.getElementById("upButton");
+    const downButton = document.getElementById("downButton");
+    const playButton = document.getElementById("playButton");
+    const sourcePopup = document.getElementById("sourcePopup");
+    const deadPopup = document.getElementById("deadPopup");
+    const deadList = document.getElementById("deadList");
+    const deadEmpty = document.getElementById("deadEmpty");
+    const offlineNotice = document.getElementById("offlineNotice");
+
+    function validHttpUrl(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === "https:" || url.protocol === "http:";
+      } catch {
+        return false;
+      }
+    }
+
+    function getDeadLinks() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(DEAD_KEY) || "[]");
+        return Array.isArray(saved) ? saved : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveDeadLinks(links) {
+      try {
+        localStorage.setItem(DEAD_KEY, JSON.stringify(links));
+      } catch {
+        alert("Catatan tidak dapat disimpan di perangkat ini.");
+      }
+    }
+
+    function renderDeadLinks() {
+      const links = getDeadLinks();
+      deadList.replaceChildren();
+      deadEmpty.hidden = links.length > 0;
+
+      links.forEach((entry, index) => {
+        const li = document.createElement("li");
+        const label = document.createElement("div");
+        label.textContent = `${entry.title || "Video"} — ${entry.url}`;
+
+        const share = document.createElement("button");
+        share.type = "button";
+        share.textContent = "Kirim link";
+        share.addEventListener("click", async () => {
+          try {
+            if (navigator.share) {
+              await navigator.share({
+                title: entry.title || "Link video",
+                url: entry.url
+              });
+            } else if (navigator.clipboard) {
+              await navigator.clipboard.writeText(entry.url);
+              alert("Link disalin. Silakan tempel untuk mengirimnya.");
+            } else {
+              alert("Fitur berbagi atau salin tidak tersedia di browser ini.");
+            }
+          } catch (error) {
+            if (error.name !== "AbortError") {
+              alert("Link tidak dapat dikirim atau disalin.");
+            }
+          }
+        });
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.textContent = "Hapus catatan";
+        remove.addEventListener("click", () => {
+          const updated = getDeadLinks();
+          updated.splice(index, 1);
+          saveDeadLinks(updated);
+          renderDeadLinks();
+        });
+
+        li.append(label, share, remove);
+        deadList.appendChild(li);
+      });
+    }
+
+    function markActiveAsDead() {
+      const item = items[activeIndex];
+      if (!item) {
+        alert("Tidak ada video aktif untuk dicatat.");
+        return;
+      }
+
+      const links = getDeadLinks();
+      if (links.some(entry => entry.url === item.url)) {
+        alert("Link ini sudah ada dalam daftar.");
+        return;
+      }
+
+      links.unshift({
+        title: item.title || "Video",
+        url: item.url,
+        addedAt: new Date().toISOString()
+      });
+      saveDeadLinks(links);
+    }
+
+    function makeCard(item, index) {
+      const section = document.createElement("section");
+      section.className = "item";
+      section.dataset.index = index;
+      section.dataset.url = item.url;
+      section.dataset.hls = /\.m3u8(?:$|[?#])/i.test(item.url);
+
+      const video = document.createElement("video");
+      video.controls = true;
+      video.controlsList = "nodownload";
+      video.disablePictureInPicture = true;
+      video.playsInline = true;
+      video.preload = "metadata";
+      video.muted = true;
+
+      const caption = document.createElement("div");
+      caption.className = "caption";
+
+      const heading = document.createElement("h2");
+      heading.textContent = item.title || "Video";
+
+      const count = document.createElement("div");
+      count.className = "count";
+      count.textContent = `${index + 1} / ${items.length}`;
+
+      caption.append(heading, count);
+      section.append(video, caption);
+      feed.appendChild(section);
+
+      let hideTimer;
+      function revealCaption() {
+        section.classList.add("show-info");
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => section.classList.remove("show-info"), 3000);
+      }
+
+      video.addEventListener("pointerdown", revealCaption, true);
+      video.addEventListener("click", revealCaption, true);
+      video.addEventListener("play", updatePlayButton);
+      video.addEventListener("pause", updatePlayButton);
+      video.addEventListener("error", () => section.classList.add("show-info"));
+    }
+
+    function activeVideo() {
+      const section = feed.querySelector(`.item[data-index="${activeIndex}"]`);
+      return section ? section.querySelector("video") : null;
+    }
+
+    function updatePlayButton() {
+      const video = activeVideo();
+      const playing = video && !video.paused;
+      playButton.textContent = playing ? "Ⅱ" : "▶";
+      playButton.setAttribute("aria-label", playing ? "Jeda video" : "Putar video");
+    }
+
+    function setActive(index) {
+      if (index === activeIndex) return;
+      activeIndex = index;
+
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+
+      feed.querySelectorAll(".item video").forEach(video => {
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+      });
+
+      const section = feed.querySelector(`.item[data-index="${index}"]`);
+      if (!section) return;
+
+      const video = section.querySelector("video");
+
+      if (section.dataset.hls === "true" && window.Hls && Hls.isSupported()) {
+        hls = new Hls();
+        hls.loadSource(section.dataset.url);
+        hls.attachMedia(video);
+      } else {
+        video.src = section.dataset.url;
+      }
+
+      video.play().catch(() => {});
+      upButton.disabled = index === 0;
+      downButton.disabled = index === items.length - 1;
+      updatePlayButton();
+    }
+
+    function goToVideo(index) {
+      if (index < 0 || index >= items.length) return;
+      const section = feed.querySelector(`.item[data-index="${index}"]`);
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      setActive(index);
+    }
+
+    function closePopups() {
+      sourcePopup.hidden = true;
+      deadPopup.hidden = true;
+    }
+
+    document.querySelectorAll("[data-close]").forEach(button => {
+      button.addEventListener("click", closePopups);
+    });
+
+    [sourcePopup, deadPopup].forEach(popup => {
+      popup.addEventListener("click", event => {
+        if (event.target === popup) popup.hidden = true;
+      });
+    });
+
+    document.getElementById("sourceButton").addEventListener("click", () => {
+      sourcePopup.hidden = false;
+    });
+
+    sourcePopup.querySelectorAll("[data-source]").forEach(button => {
+      button.addEventListener("click", () => {
+        sourceIndex = Number(button.dataset.source);
+        currentJsonUrl = JSON_SOURCES[sourceIndex];
+        closePopups();
+        loadVideos();
+      });
+    });
+
+    document.getElementById("deadButton").addEventListener("click", () => {
+      renderDeadLinks();
+      deadPopup.hidden = false;
+    });
+
+    document.getElementById("clearDead").addEventListener("click", () => {
+      if (!getDeadLinks().length) return;
+      if (confirm("Hapus semua catatan link mati?")) {
+        saveDeadLinks([]);
+        renderDeadLinks();
+      }
+    });
+
+    upButton.addEventListener("click", () => goToVideo(activeIndex - 1));
+    downButton.addEventListener("click", () => goToVideo(activeIndex + 1));
+
+    playButton.addEventListener("click", () => {
+      const video = activeVideo();
+      if (!video) return;
+      if (video.paused) video.play().catch(() => {});
+      else video.pause();
+      updatePlayButton();
+    });
+
+    document.getElementById("deadButton").addEventListener("contextmenu", event => {
+      event.preventDefault();
+      markActiveAsDead();
+    });
+
+    async function loadVideos() {
+      status.hidden = false;
+      status.className = "";
+      status.textContent = "Memuat video...";
+
+      if (observer) observer.disconnect();
+      if (hls) {
+        hls.destroy();
+        hls = null;
+      }
+
+      feed.replaceChildren();
+      items = [];
+      activeIndex = -1;
+      upButton.disabled = true;
+      downButton.disabled = true;
+
+      try {
+        const response = await fetch(currentJsonUrl);
+        if (!response.ok) {
+          throw new Error(`Gagal mengambil JSON (HTTP ${response.status})`);
+        }
+
+        const data = await response.json();
+        const list = Array.isArray(data) ? data : data.links;
+
+        if (!Array.isArray(list)) {
+          throw new Error("Format JSON harus berupa array.");
+        }
+
+        items = list.filter(item =>
+          item &&
+          typeof item.url === "string" &&
+          validHttpUrl(item.url)
+        );
+
+        if (!items.length) {
+          throw new Error("Tidak ada link video yang valid.");
+        }
+
+        items.forEach(makeCard);
+        status.hidden = true;
+
+        observer = new IntersectionObserver(entries => {
+          for (const entry of entries) {
+            if (entry.isIntersecting && entry.intersectionRatio >= 0.6) {
+              setActive(Number(entry.target.dataset.index));
+            }
+          }
+        }, { root: feed, threshold: 0.6 });
+
+        feed.querySelectorAll(".item").forEach(card => observer.observe(card));
+        setActive(0);
+      } catch (error) {
+        status.className = "error";
+        status.textContent = `Gagal memuat video: ${error.message}`;
+      }
+    }
+
+    function updateOnlineStatus() {
+      offlineNotice.hidden = navigator.onLine;
+    }
+
+    window.addEventListener("online", updateOnlineStatus);
+    window.addEventListener("offline", updateOnlineStatus);
+
+    document.addEventListener("contextmenu", event => event.preventDefault());
+    document.addEventListener("selectstart", event => event.preventDefault());
+    document.addEventListener("dragstart", event => event.preventDefault());
+
+    updateOnlineStatus();
+    loadVideos();
+  </script>
+</body>
+</html>
