@@ -38,7 +38,7 @@ const SUMBER=[
     'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi4.json',
 ];
 // Dipakai jika JSON tidak memuat situs / server_gambar
-const SITUS='https://hoss.com',SERVER_GAMBAR=SITUS.replace('//','//i.');
+const SITUS='https://serverhoss.com',SERVER_GAMBAR=SITUS.replace('//','//i.');
 const PER=30,$=id=>document.getElementById(id);
 let semua=[],hasil=[],tampil=0,urutan=0;
 const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},simpan=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
