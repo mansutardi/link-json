@@ -24,12 +24,21 @@ button{display:block;margin:12px auto;padding:10px 24px;border:1px solid #33373e
 </main>
 <script>
 // Tambahkan nama file JSON lain di sini
-// Cukup ganti SITUS; server gambar otomatis i.<domain>. Dipakai jika JSON tidak memuatnya
+// ===== SUMBER JSON (tambah link JSON di sini, satu per baris) =====
+const SUMBER=[
+  'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi.json',
+    'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi2.json',
+    'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi3.json',
+    'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi4.json',
+    'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi6.json',
+    'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi7.json',
+]; 
+// Dipakai jika JSON tidak memuat situs / server_gambar
 const SITUS='https://serverhoss.com',SERVER_GAMBAR=SITUS.replace('//','//i.');
-const BASE='https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/',BAWAAN=['davi.json'],PER=30,$=id=>document.getElementById(id);
+const PER=30,$=id=>document.getElementById(id);
 let semua=[],hasil=[],tampil=0,urutan=0;
 const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},simpan=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
-let aktif=baca('aktif',BAWAAN[0]),mode=String(baca('mode','3'));
+let aktif=baca('aktif',SUMBER[0]),mode=String(baca('mode','3'));
 const el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e};
 const aman=u=>/^https?:\/\//i.test(u||'');
 const folder=d=>d.tipe==='folder'||/\/f\//.test(d.url||'');
@@ -58,13 +67,13 @@ function saring(){
 }
 function aturMode(){if(!['3','4','list'].includes(mode))mode='3';$('grid').className=mode==='list'?'list':'';$('mode').value=mode}
 function isiSumber(){
-  if(!BAWAAN.includes(aktif))aktif=BAWAAN[0];
-  $('sumber').replaceChildren(...BAWAAN.map(n=>new Option(n.split('/').pop().replace(/\.json$/i,''),n,false,n===aktif)));
+  if(!SUMBER.includes(aktif))aktif=SUMBER[0];
+  $('sumber').replaceChildren(...SUMBER.map(u=>new Option(u.split('/').pop().replace(/\.json$/i,''),u,false,u===aktif)));
 }
 function ambil(){
   const n=++urutan;
   semua=[];saring();$('info').textContent='Memuat data...';
-  fetch(aman(aktif)?aktif:BASE+aktif).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+  fetch(aktif).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
   .then(j=>{const d=Array.isArray(j)?j:j.data;if(!Array.isArray(d))throw new Error('format tidak dikenali');if(n!==urutan)return;
     const penuh=(p,b)=>{try{return p?new URL(p,b||undefined).href:p}catch(e){return p}};
     semua=d.filter(x=>x&&typeof x==='object').map(x=>({...x,url:penuh(x.url,j.situs||SITUS),gambar:penuh(x.gambar,j.server_gambar||SERVER_GAMBAR)})).sort((a,b)=>folder(b)-folder(a));saring()})
