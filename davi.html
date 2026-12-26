@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Daftar Video</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}body{font:14px system-ui,sans-serif;background:#fff;color:#000;max-width:600px;margin:auto;padding:8px}
+h1{font-size:18px;margin:4px 0 8px}input{width:100%;padding:10px 14px;border:1px solid #000;border-radius:20px;font:inherit;background:#fff;color:#000}
+#info{margin:8px 2px;font-size:12px}#grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+a.k{display:block;color:#000;text-decoration:none;border:1px solid #ddd;border-radius:8px;overflow:hidden}
+.g{aspect-ratio:3/4;background:#f2f2f2;display:flex;align-items:center;justify-content:center;font-size:28px}
+.g img{width:100%;height:100%;object-fit:cover}
+.j{padding:5px;font-size:11px;line-height:1.3;height:39px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;margin-bottom:4px;padding-bottom:0;word-break:break-word}
+button{display:block;margin:12px auto;padding:10px 24px;border:1px solid #000;border-radius:20px;background:#fff;color:#000;font:inherit}[hidden]{display:none}
+</style></head><body>
+<h1>Daftar Video</h1>
+<input id="cari" type="search" placeholder="Cari judul atau id...">
+<p id="info">Memuat data...</p>
+<div id="grid"></div>
+<button id="lagi" hidden>Muat lagi</button>
+<script>
+const SUMBER='https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/davi.json',PER=30,$=id=>document.getElementById(id);
+let semua=[],hasil=[],tampil=0;
+const el=(t,c)=>{const e=document.createElement(t);if(c)e.className=c;return e};
+const aman=u=>/^https?:\/\//i.test(u||'');
+function kartu(d){
+  const a=el('a','k'),g=el('div','g'),j=el('div','j'),ikon=d.tipe==='folder'?'📁':'▶';
+  if(aman(d.url)){a.href=d.url;a.target='_blank';a.rel='noopener noreferrer'}
+  if(aman(d.gambar)){const i=el('img');i.loading='lazy';i.referrerPolicy='no-referrer';i.alt='';i.onerror=()=>g.textContent=ikon;i.src=d.gambar;g.append(i)}else g.textContent=ikon;
+  j.textContent=a.title=d.judul||d.id||'(tanpa judul)';
+  a.append(g,j);return a;
+}
+function tambah(){
+  $('grid').append(...hasil.slice(tampil,tampil+PER).map(kartu));
+  tampil+=PER;$('lagi').hidden=tampil>=hasil.length;
+}
+function saring(){
+  const q=$('cari').value.trim().toLowerCase();
+  hasil=semua.filter(d=>((d.judul||'')+' '+(d.id||'')).toLowerCase().includes(q));
+  $('grid').textContent='';tampil=0;
+  $('info').textContent=hasil.length?hasil.length+' item':'Tidak ada data.';
+  tambah();
+}
+$('cari').oninput=saring;$('lagi').onclick=tambah;
+fetch(SUMBER).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
+.then(j=>{const d=Array.isArray(j)?j:j.data;if(!Array.isArray(d))throw new Error('format tidak dikenali');semua=d.filter(x=>x&&typeof x==='object');saring()})
+.catch(e=>$('info').textContent='Gagal memuat data: '+e.message);
+</script></body></html>
