@@ -24,6 +24,8 @@ button{display:block;margin:12px auto;padding:10px 24px;border:1px solid #33373e
 </main>
 <script>
 // Tambahkan nama file JSON lain di sini
+// Cukup ganti SITUS; server gambar otomatis i.<domain>. Dipakai jika JSON tidak memuatnya
+const SITUS='https://serverhoss.com',SERVER_GAMBAR=SITUS.replace('//','//i.');
 const BASE='https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/',BAWAAN=['davi.json'],PER=30,$=id=>document.getElementById(id);
 let semua=[],hasil=[],tampil=0,urutan=0;
 const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},simpan=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -64,7 +66,8 @@ function ambil(){
   semua=[];saring();$('info').textContent='Memuat data...';
   fetch(aman(aktif)?aktif:BASE+aktif).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
   .then(j=>{const d=Array.isArray(j)?j:j.data;if(!Array.isArray(d))throw new Error('format tidak dikenali');if(n!==urutan)return;
-    semua=d.filter(x=>x&&typeof x==='object').sort((a,b)=>folder(b)-folder(a));saring()})
+    const penuh=(p,b)=>{try{return p?new URL(p,b||undefined).href:p}catch(e){return p}};
+    semua=d.filter(x=>x&&typeof x==='object').map(x=>({...x,url:penuh(x.url,j.situs||SITUS),gambar:penuh(x.gambar,j.server_gambar||SERVER_GAMBAR)})).sort((a,b)=>folder(b)-folder(a));saring()})
   .catch(e=>{if(n===urutan)$('info').textContent='Gagal memuat data: '+e.message});
 }
 $('sumber').onchange=()=>{aktif=$('sumber').value;simpan('aktif',aktif);ambil()};
