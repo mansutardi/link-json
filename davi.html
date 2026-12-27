@@ -4,25 +4,25 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:pan-x pan-y}
 html{background:#16181c}input{-webkit-user-select:text;user-select:text}body{font:14px system-ui,sans-serif;background:#16181c;color:#d6d6d6;color-scheme:dark;max-width:600px;margin:auto;padding:8px 8px 0;overflow:hidden;height:100vh;height:100dvh;display:flex;flex-direction:column}
 #isi{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:12px}
-h1{font-size:18px;margin:4px 0 8px}input,select{width:100%;min-width:0;padding:10px 14px;border:1px solid #33373e;border-radius:20px;font:inherit;font-size:16px;background:#1f2228;color:#d6d6d6}
+h1{font-size:18px;margin:4px 0 8px}input{width:100%;min-width:0;padding:10px 14px;border:1px solid #33373e;border-radius:20px;font:inherit;font-size:16px;background:#1f2228;color:#d6d6d6}
 .bar{display:flex;gap:2px;align-items:center}.bar input{flex:1;min-width:0;height:40px;padding:0 14px;margin-right:4px}
-.atas{display:flex;justify-content:space-between;align-items:center}
-.ikon{position:relative;flex:none;width:40px;height:40px;display:flex;align-items:center;justify-content:center;color:inherit}
+.ikon{flex:none;width:40px;height:40px;margin:0;padding:0;display:flex;align-items:center;justify-content:center;border:0;border-radius:0;background:none;color:inherit}
 .ikon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ikon select{position:absolute;inset:0;width:100%;height:100%;opacity:0;border:0;border-radius:0;padding:0}
+.bar{position:relative}.menu{position:absolute;right:0;top:44px;z-index:9;min-width:160px;max-height:60vh;overflow-y:auto;background:#22262d;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+.menu button{display:flex;justify-content:space-between;gap:16px;width:100%;margin:0;padding:12px 16px;border:0;border-radius:0;background:none;text-align:left;font-size:14px}
+.menu button.on{background:#2e343d;font-weight:600}.menu button.on::after{content:'✓'}
 #info.tengah{position:fixed;inset:0;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:16px;pointer-events:none}
 #info{margin:8px 2px;font-size:12px}#grid{display:flex;gap:6px;align-items:flex-start}.kol{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 a.k{display:block;color:inherit;background:#1f2228;text-decoration:none;border:1px solid #2a2e35;border-radius:8px;overflow:hidden}
 .g{min-height:70px;background:#262a31;display:flex;align-items:center;justify-content:center;font-size:24px}
 .g:has(img.ok){min-height:0}
-.g img{display:block;width:100%;min-height:60px;max-height:110px;object-fit:cover;opacity:0;transition:opacity .3s}.g img.ok{opacity:1;min-height:0}
+.g img{display:block;width:100%;min-height:70px;max-height:150px;object-fit:cover;opacity:0;transition:opacity .3s}.g img.ok{opacity:1;min-height:0}
 .j{padding:4px 5px;font-size:11px;line-height:1.3;overflow-wrap:anywhere}
 .k4 .g{min-height:50px}.k4 .g img{min-height:50px;max-height:95px}.k4 .g:has(img.ok),.k4 .g img.ok{min-height:0}
 .list a.k{display:flex;align-items:center}.list .g{width:72px;height:54px;min-height:0;flex:none;overflow:hidden}.list .g img{height:54px;min-height:0}.list .j{flex:1;font-size:13px;padding:0 10px}
 button{display:block;margin:12px auto;padding:10px 24px;border:1px solid #33373e;border-radius:20px;background:#1f2228;color:#d6d6d6;font:inherit}[hidden]{display:none}
 </style></head><body>
-<div class="atas"><h1>Daftar Video</h1><a class="ikon" href="https://mansutardi.github.io/link-json" target="_blank" rel="noopener" aria-label="Buka link-json"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5"/></svg></a></div>
-<div class="bar"><input id="cari" type="search" placeholder="Cari..."><label class="ikon"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg><select id="sumber" aria-label="Sumber data"></select></label><label class="ikon"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg><select id="mode" aria-label="Tampilan"><option value="3">3 Kolom</option><option value="4">4 Kolom</option><option value="list">List</option></select></label></div>
+<div class="bar"><input id="cari" type="search" placeholder="Cari..."><button class="ikon" id="bSumber" aria-label="Sumber data" aria-haspopup="true"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6" rx="8" ry="3"/><path d="M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></button><button class="ikon" id="bMode" aria-label="Tampilan" aria-haspopup="true"><svg viewBox="0 0 24 24"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button><div class="menu" id="menu" hidden></div></div>
 <p id="info">Memuat data...</p>
 <main id="isi">
 <div id="grid"></div>
@@ -36,13 +36,13 @@ const SUMBER=[
     'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi2.json',
     'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi3.json',
     'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi4.json',
-     'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi5.json',
- 'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi6.json',
- 'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi7.json',
- 'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi8.json',
+    'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi5.json',
+    'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi6.json',
+    'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi7.json',
+    'https://cdn.jsdelivr.net/gh/mansutardi/link-json@main/videy/davi8.json',
 ];
-// Dipakai jika JSON tidak memuat situs / server_gambar
-const SITUS='https://serverhoss.com',SERVER_GAMBAR=SITUS.replace('//','//i.');
+// Domain link dan gambar (atur di sini). Gambar = i.<domain>; jika beda, tulis URL penuhnya
+const SITUS='https://vidcher.com',SERVER_GAMBAR=SITUS.replace('//','//i.');
 const PER=30,$=id=>document.getElementById(id);
 let semua=[],hasil=[],tampil=0,urutan=0;
 const baca=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},simpan=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
@@ -73,10 +73,18 @@ function saring(){
   $('info').className='';$('info').textContent=hasil.length?hasil.length+' item':'Tidak ada data.';
   tambah();
 }
-function aturMode(){if(!['3','4','list'].includes(mode))mode='3';$('grid').className=mode==='list'?'list':mode==='4'?'k4':'';$('mode').value=mode}
-function isiSumber(){
-  if(!SUMBER.includes(aktif))aktif=SUMBER[0];
-  $('sumber').replaceChildren(...SUMBER.map(u=>new Option(u.split('/').pop().replace(/\.json$/i,''),u,false,u===aktif)));
+function aturMode(){if(!['3','4','list'].includes(mode))mode='3';$('grid').className=mode==='list'?'list':mode==='4'?'k4':''}
+// Menu pilihan sumber / mode
+let terbuka='';
+const tutup=()=>{$('menu').hidden=true;terbuka=''};
+function buka(nama,daftar,dipilih,pilih){
+  if(terbuka===nama)return tutup();
+  terbuka=nama;
+  $('menu').replaceChildren(...daftar.map(([nilai,teks])=>{
+    const b=el('button',nilai===dipilih?'on':'');b.textContent=teks;
+    b.onclick=()=>{tutup();if(nilai!==dipilih)pilih(nilai)};return b;
+  }));
+  $('menu').hidden=false;
 }
 function ambil(){
   const n=++urutan;
@@ -84,11 +92,18 @@ function ambil(){
   fetch(aktif).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})
   .then(j=>{const d=Array.isArray(j)?j:j.data;if(!Array.isArray(d))throw new Error('format tidak dikenali');if(n!==urutan)return;
     const penuh=(p,b)=>{try{return p?new URL(p,b||undefined).href:p}catch(e){return p}};
-    semua=d.filter(x=>x&&typeof x==='object').map(x=>({...x,url:penuh(x.url,j.situs||SITUS),gambar:penuh(x.gambar,j.server_gambar||SERVER_GAMBAR)})).filter(x=>!folder(x));saring()})
+    semua=d.filter(x=>x&&typeof x==='object').map(x=>({...x,url:penuh(x.url,SITUS),gambar:penuh(x.gambar,SERVER_GAMBAR)})).filter(x=>!folder(x));saring()})
   .catch(e=>{if(n===urutan)$('info').textContent='Gagal memuat data: '+e.message});
 }
-$('sumber').onchange=()=>{aktif=$('sumber').value;simpan('aktif',aktif);ambil()};
-$('mode').onchange=()=>{mode=$('mode').value;simpan('mode',mode);aturMode();saring()};
+if(!SUMBER.includes(aktif))aktif=SUMBER[0];
+$('bSumber').onclick=()=>buka('sumber',SUMBER.map(u=>[u,u.split('/').pop().replace(/\.json$/i,'')]),aktif,v=>{aktif=v;simpan('aktif',v);ambil()});
+$('bMode').onclick=()=>buka('mode',[['3','3 Kolom'],['4','4 Kolom'],['list','List']],mode,v=>{mode=v;simpan('mode',v);aturMode();saring()});
+document.addEventListener('click',e=>{if(!e.target.closest('#menu,#bSumber,#bMode'))tutup()});
 $('cari').oninput=saring;$('lagi').onclick=tambah;
-aturMode();isiSumber();ambil();
+aturMode();ambil();
+// Muat otomatis saat mendekati tombol; tombol tetap bisa diketuk
+if('IntersectionObserver'in window){
+  const oto=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&!$('lagi').hidden){tambah();oto.unobserve($('lagi'));oto.observe($('lagi'))}},{root:$('isi'),rootMargin:'300px'});
+  oto.observe($('lagi'));
+}
 </script></body></html>
